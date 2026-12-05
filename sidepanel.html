@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Browser Agent</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <img src="icons/icon48.png" alt="Logo" class="logo" />
+        <div>
+          <h1 class="title">AI Browser Agent</h1>
+          <span id="status-badge" class="status-badge idle">Idle</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="clear-btn" class="icon-btn" title="Start new chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+          </svg>
+        </button>
+        <button id="settings-toggle-btn" class="icon-btn" title="API Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="settings-panel" class="settings-panel hidden">
+      <div class="settings-header">
+        <span>API &amp; Agent Settings</span>
+        <button id="close-settings-btn" class="text-btn">Done</button>
+      </div>
+
+      <div class="preset-row">
+        <button type="button" class="preset-chip" data-endpoint="http://localhost:11434/v1/chat/completions" data-model="llama3.2" data-local="true">Ollama</button>
+        <button type="button" class="preset-chip" data-endpoint="http://localhost:1234/v1/chat/completions" data-model="local-model" data-local="true">LM Studio</button>
+        <button type="button" class="preset-chip" data-endpoint="http://localhost:8080/v1/chat/completions" data-model="local-model" data-local="true">llama.cpp</button>
+        <button type="button" class="preset-chip" data-endpoint="https://api.openai.com/v1/chat/completions" data-model="gpt-4o-mini" data-local="false">OpenAI</button>
+        <button type="button" class="preset-chip" data-endpoint="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" data-model="gemini-2.5-flash" data-local="false">Gemini</button>
+        <button type="button" class="preset-chip" data-endpoint="https://openrouter.ai/api/v1/chat/completions" data-model="openai/gpt-4o-mini" data-local="false">OpenRouter</button>
+      </div>
+
+      <label class="field">
+        <span>API Endpoint (OpenAI-compatible or Local)</span>
+        <input id="endpoint-input" type="url" placeholder="http://localhost:11434/v1/chat/completions" />
+      </label>
+
+      <label class="field">
+        <span>API Key (optional for local models)</span>
+        <div class="input-row">
+          <input id="apikey-input" type="password" placeholder="sk-... (leave blank for Ollama/local)" />
+          <button id="toggle-key-btn" type="button" class="small-btn">Show</button>
+        </div>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Model</span>
+          <div class="input-row">
+            <input id="model-input" type="text" list="model-suggestions" placeholder="gpt-4o-mini or llama3.2" />
+            <datalist id="model-suggestions"></datalist>
+            <button id="fetch-models-btn" type="button" class="small-btn" title="Test connection & load models">Fetch</button>
+          </div>
+        </label>
+        <label class="field small">
+          <span>Max Steps</span>
+          <input id="maxsteps-input" type="number" min="1" max="50" value="15" />
+        </label>
+      </div>
+
+      <div id="conn-status" class="conn-status hidden"></div>
+
+      <label class="field">
+        <span>Tool Calling Mode</span>
+        <select id="toolmode-select">
+          <option value="auto">Auto (Native Tools + Prompt JSON Fallback)</option>
+          <option value="native">Native Tool Calling Only</option>
+          <option value="prompt_json">Prompt JSON Mode (Best for smaller local models)</option>
+        </select>
+      </label>
+
+      <label class="checkbox-row">
+        <input id="compact-checkbox" type="checkbox" />
+        <span>Compact context (recommended for local models)</span>
+      </label>
+
+      <label class="checkbox-row">
+        <input id="confirm-checkbox" type="checkbox" />
+        <span>Ask confirmation before clicking or typing</span>
+      </label>
+
+      <button id="save-settings-btn" class="primary-btn">Save Settings</button>
+      <div id="settings-saved-msg" class="saved-msg hidden">Settings saved!</div>
+    </section>
+
+    <main id="chat-log" class="chat-log">
+      <div class="welcome-card">
+        <h2>Ready to browse for you</h2>
+        <p>Configure your API key &amp; endpoint in <strong>Settings</strong>, then give me a task to perform in your active Chrome tab.</p>
+        <div class="examples">
+          <button class="example-btn" data-prompt="Summarize the main points of this page.">Summarize this page</button>
+          <button class="example-btn" data-prompt="Go to google.com and search for 'best ergonomic keyboards 2026', then list the top 3 results.">Search Google &amp; list top 3</button>
+          <button class="example-btn" data-prompt="Find the pricing or contact link on this page and open it.">Find pricing/contact page</button>
+        </div>
+      </div>
+    </main>
+
+    <div id="approval-bar" class="approval-bar hidden">
+      <div class="approval-text" id="approval-text">Allow action?</div>
+      <div class="approval-actions">
+        <button id="approve-btn" class="approve-btn">Allow</button>
+        <button id="deny-btn" class="deny-btn">Skip</button>
+      </div>
+    </div>
+
+    <footer class="composer">
+      <textarea id="prompt-input" rows="1" placeholder="Give the agent a task..."></textarea>
+      <button id="send-btn" class="send-btn" title="Run task">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+      <button id="stop-btn" class="stop-btn hidden" title="Stop agent">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="5" y="5" width="14" height="14" rx="2"/>
+        </svg>
+      </button>
+    </footer>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
